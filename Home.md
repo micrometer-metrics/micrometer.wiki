@@ -1,1 +1,1 @@
-Welcome to the spring-metrics wiki!
+Nothing to see here.
