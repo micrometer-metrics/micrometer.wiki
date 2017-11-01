@@ -32,7 +32,7 @@ NOTE: The current head of the master branch does not expose these properties as 
 
 ### Configuration of Clamps, etc Across the App
 
-`timerPercentilesMax` and `timerPercentilesMin` have been removed on all registry configuration interfaces. The goal is to replace coarse configuration properties like these with a property driven approach that will look something like this:
+`timerPercentilesMax` and `timerPercentilesMin` have been removed on all registry configuration interfaces. The goal is to replace coarse configuration properties like these with a property driven approach that will look something like this (this feature is NOT complete):
 
 ```yml
 spring.metrics.meter.my.timer:
