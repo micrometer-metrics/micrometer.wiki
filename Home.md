@@ -1,1 +1,1 @@
-For reference documentation, visit [this](http://projects.spring.io/spring-metrics/).
+For reference documentation, visit [this](http://micrometer.io/).
