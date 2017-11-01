@@ -49,3 +49,13 @@ A Micrometer timer will now emit metrics like this in Influx (all values now in 
 ![](https://image.ibb.co/fW7OdG/image.png)
 
 Unlike Telegraf, Micrometer does not calculate and publish standard deviation. Almost all real world timers are strongly multimodal, so standard deviation is not a useful measure.
+
+## Changes to `MeterRegistry` API
+
+* Both `createId` methods have been removed.
+* All signatures like `counter(Meter.Id id)` have been removed, as it is preferable to use the fluent builders on each type like `Counter.builder(..)` for this purpose.
+* `MeterRegistry` is no longer an interface, having been consolidated with `AbstractMeterRegistry` (which no longer exists). This was necessary to give the fluent builders on each metric type a package private meter-creating method that wouldn't be exposed to the end user.
+
+## Addition of Fluent Builders for Additional Meter Types
+
+Fluent builders were added for `FunctionTimer`, `FunctionCounter`, and `TimeGauge`.
