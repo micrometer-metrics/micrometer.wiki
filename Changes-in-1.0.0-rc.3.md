@@ -30,6 +30,27 @@ Micrometer contains a ring-buffer of `HdrHistogram` data structures to implement
 
 NOTE: The current head of the master branch does not expose these properties as part of the public API for configuration. This must change before 1.0.0-rc.3.
 
+### Configuration of Clamps, etc Across the App
+
+`timerPercentilesMax` and `timerPercentilesMin` have been removed on all registry configuration interfaces. The goal is to replace coarse configuration properties like these with a property driven approach that will look something like this:
+
+```yml
+spring.metrics.meter.my.timer:
+    percentiles: 0.95,0.99
+    percentileHistogram: true
+    enabled: false
+    maximumExpectedValue: 10s
+    minimumExpectedValue: 10ms
+    sla: 100ms, 1s
+```
+
+This mechanism needs to be sufficiently general to allow for any property-injection mechanism but shipping with a Spring-specific environment binding that looks like Boot's existing log filtering feature. For the Spring-specific binding, the idea is to allow you to configure a whole set of meters through wildcarding:
+
+```yml
+spring.metrics.meter.http.*:
+   percentiles: 0.95 # turn on 95th percentile calculation for all "http"-prefixed timers
+```
+
 ## Datadog Metrics Structure
 
 1.0.0-rc.3 changes the format of the metrics published to Datadog by the direct-to-API `DatadogMeterRegistry` to match the format of the metrics published by `dogstatsd`. The goal is to allow you to use `DatadogMeterRegistry` and `StatsdMeterRegistry` (with a `Datadog` flavor) interchangeably. The new format is also easier to handle in Datadog's UI, with values like timer values precalculated by Micrometer.
