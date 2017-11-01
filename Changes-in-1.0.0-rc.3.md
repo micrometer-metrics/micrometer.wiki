@@ -16,6 +16,11 @@ Timer.builder("my.timer")
 * `sla` - Publish a cumulative histogram with buckets defined by your SLAs. Used in concert with `publishPercentileHistogram` on a monitoring system that supports aggregable percentiles, this setting _adds_ additional buckets to the published histogram. Used on a system that does not support aggregable percentiles, this setting causes a histogram to be published with _only_ these buckets.
 * `minimumExpectedValue`/`maximumExpectedValue` - Controls the number of buckets shipped by `publishPercentileHistogram` as well as controlling the accuracy and memory footprint of the underlying `HdrHistogram` structure.
 
+### The `@Timed` annotation
+
+* `@Timed(percentiles = {0.5, 0.95})` is now tied to `publishPercentiles`.
+* `@Timed(histogram = true)` is now tied to `publishPercentileHistogram`.
+
 ### Time windowing of histogram/quantile values
 
 Micrometer contains a ring-buffer of `HdrHistogram` data structures to implement a time-window approach to decaying values used to compute percentiles and histogram bucket values. Two properties control the behavior of the ring buffer:
