@@ -25,3 +25,27 @@ Micrometer contains a ring-buffer of `HdrHistogram` data structures to implement
 
 NOTE: The current head of the master branch does not expose these properties as part of the public API for configuration. This must change before 1.0.0-rc.3.
 
+## Datadog Metrics Structure
+
+1.0.0-rc.3 changes the format of the metrics published to Datadog by the direct-to-API `DatadogMeterRegistry` to match the format of the metrics published by `dogstatsd`. The goal is to allow you to use `DatadogMeterRegistry` and `StatsdMeterRegistry` (with a `Datadog` flavor) interchangeably. The new format is also easier to handle in Datadog's UI, with values like timer values precalculated by Micrometer.
+
+A Micrometer timer will now emit metrics like this in Datadog (all values now in milliseconds rather than nanoseconds):
+* `my.timer.sum` - total time over the last step interval
+* `my.timer.count`
+* `my.timer.avg`
+* `my.timer.max`
+* `my.timer.95percentile`, `my.timer.50percentile`, etc. - Driven by a timer's `publishPercentiles` selection (or `@Timed(percentiles = ..)`).
+
+Unlike dogstatsd, Micrometer does not calculate and publish standard deviation. Almost all real world timers are strongly multimodal, so standard deviation is not a useful measure.
+
+## Influx Metrics Structure
+
+(Paralleling the work on Datadog)
+
+1.0.0-rc.3 changes the format of the metrics published to Influx by the direct-to-database `InfluxMeterRegistry` to match the format of the metrics published by `Telegraf`. The goal is to allow you to use `InfluxMeterRegistry` and `StatsdMeterRegistry` (with a `Telegraf` flavor) interchangeably. The new format is also easier to query in Influx, with values like timer values precalculated by Micrometer.
+
+A Micrometer timer will now emit metrics like this in Influx (all values now in milliseconds rather than nanoseconds):
+
+![](https://image.ibb.co/fW7OdG/image.png)
+
+Unlike Telegraf, Micrometer does not calculate and publish standard deviation. Almost all real world timers are strongly multimodal, so standard deviation is not a useful measure.
