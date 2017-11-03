@@ -30,9 +30,26 @@ Micrometer contains a ring-buffer of `HdrHistogram` data structures to implement
 
 NOTE: The current head of the master branch does not expose these properties as part of the public API for configuration. This must change before 1.0.0-rc.3.
 
+### Meter Filters
+
+A new filter mechanism has been introduced to allow you to exercise greater control over how and when meters are registered. Some use cases this covers:
+
+1. Replacing tag values contribute to a high-cardinality dimension with a substitute to lower the cardinality.
+2. Ignoring certain tags entirely.
+3. Preventing meters from being registered (instead returning a NOOP equivalent).
+4. Anything else you want to do to affect the meter's ID.
+
+```
+registry.config()
+   .meterFilter(MeterFilter.replaceTagValues("status", s -> s.charAt(0) + "xx", "200"));
+   .meterFilter(MeterFilter.ignoreTags("expensive"))
+   .meterFilter(MeterFilter.deny(id -> "bytes".equals(id.getBaseUnit())) // contrived, i know
+   .meterFilter(MeterFilter.denyNameStartsWith("jvm"));
+```
+
 ### Configuration of Clamps, etc Across the App
 
-`timerPercentilesMax` and `timerPercentilesMin` have been removed on all registry configuration interfaces. The goal is to replace coarse configuration properties like these with a property driven approach that will look something like this (this feature is NOT complete):
+`timerPercentilesMax` and `timerPercentilesMin` have been removed on all registry configuration interfaces. The goal is to replace coarse configuration properties like these with a property driven approach that will look something like this (the full feature will be delivered in 1.0.0-rc.4):
 
 ```yml
 spring.metrics.meter.my.timer:
