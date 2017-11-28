@@ -52,7 +52,7 @@ registry.config()
 `timerPercentilesMax` and `timerPercentilesMin` have been removed on all registry configuration interfaces. The goal is to replace coarse configuration properties like these with a property driven approach that will look something like this (the full feature will be delivered in 1.0.0-rc.4):
 
 ```yml
-spring.metrics.meter.my.timer:
+spring.metrics.filter.my.timer:
     percentiles: 0.95,0.99
     percentileHistogram: true
     enabled: false
