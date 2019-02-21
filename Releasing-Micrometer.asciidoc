@@ -23,6 +23,10 @@ After the workflow publishes the artifacts to jcenter, it will pause for approva
 
 If everything is satisfactory in the previous step, approve the waiting approval job on CircleCI. Then the last job will sync the release artifacts from jcenter to Maven Central.
 
+---
+
+== Appendix
+
 === Troubleshooting
 
 TODO: Make an FAQ of issues during release and what to do about them.
