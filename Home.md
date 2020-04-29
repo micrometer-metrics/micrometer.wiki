@@ -1,1 +1,1 @@
-For reference documentation, visit [this](http://micrometer.io/).
+For reference documentation, visit https://micrometer.io/.
