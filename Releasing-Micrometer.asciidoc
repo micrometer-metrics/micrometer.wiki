@@ -1,3 +1,7 @@
+This page documents the release process for Micrometer and is intended as a reference for Micrometer maintainers.
+
+---
+
 Git tags in a specific format are how we mark and start the release process. Once tagged, our CI workflow will run for the new tag and perform the release process.
 
 * See our https://github.com/micrometer-metrics/micrometer/blob/master/.circleci/config.yml[CircleCI workflow/jobs definition]
