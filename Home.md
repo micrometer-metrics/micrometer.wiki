@@ -1,1 +1,1 @@
-For reference documentation, visit https://micrometer.io/.
+For reference documentation, visit https://micrometer.io/. Release notes for minor versions are available from the sidebar navigation on this wiki.
