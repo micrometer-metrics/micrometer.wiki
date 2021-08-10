@@ -7,7 +7,7 @@ Git tags in a specific format are how we mark and start the release process. Onc
 * See our https://github.com/micrometer-metrics/micrometer/blob/master/.circleci/config.yml[CircleCI workflow/jobs definition]
 * See the https://github.com/micrometer-metrics/micrometer/blob/master/gradle/deploy.sh[deploy script] used to publish artifacts
 
-Once all changes for a release have been made and CI builds are passing, start the release process by following the steps below.
+Once all changes for a release have been made (PRs merged, dependency lock files are generated) and CI builds are passing, start the release process by following the steps below.
 
 == 1) Tag a release
 
@@ -17,13 +17,13 @@ A git tag and GitHub release can be made together at https://github.com/micromet
 
 The CI workflow will go through the steps of building, testing, and publishing the artifacts for the version.
 
-== 3) Verify staged artifacts
+== 3) Check published artifacts
 
-After the workflow publishes the artifacts to jcenter, it will pause for approval to proceed. Any checks/tests of the release artifacts can be done using the release version and the jcenter repository.
+If the previous step succeeded, artifacts are published to Maven Central but they might need time to be browsable and searchable.
 
-== 4) Sync to Maven Central
+== 4) Close the milestone
 
-If everything is satisfactory in the previous step, approve the waiting approval job on CircleCI. Then the last job will sync the release artifacts from jcenter to Maven Central.
+Go to the https://github.com/micrometer-metrics/micrometer/milestones[milestones] and close the one that belongs to the release, this is also a good time to create a new one.
 
 ---
 
@@ -31,9 +31,9 @@ If everything is satisfactory in the previous step, approve the waiting approval
 
 === Troubleshooting
 
-==== Maven central sync times out
+==== Maven Central upload times out
 
-Syncing artifacts to Maven Central can take a long time and there are a variety of timeouts we need to worry about. The HTTP client used to make the call for syncing has timeouts (see https://github.com/spring-gradle-plugins/spring-bintray-plugin/issues/3[spring-gradle-plugins/spring-bintray-plugin#3]). Until these timeouts are increased or made configurable, we can restart the sync job (NOT the whole workflow; see next paragraph) and hope the timeouts are not reached on another attempt. CircleCI also has a timeout for no output (see https://support.circleci.com/hc/en-us/articles/360007188574-Build-has-hit-timeout-limit[Build has hit timeout limit]). For this, we can increase the `no_output_timeout` for the maven sync command (see https://github.com/micrometer-metrics/micrometer/commit/a73f7d071b3b03cf7022c02ad9c860e7798ae11d[a73f7d0]).
+Uploading artifacts to Maven Central can take a long time and the HTTP client used to make these calls has timeouts. Until these timeouts are increased or made configurable, we can restart the sync job (NOT the whole workflow; see next paragraph) and hope the timeouts are not reached on another attempt. CircleCI also has a timeout for no output (see https://support.circleci.com/hc/en-us/articles/360007188574-Build-has-hit-timeout-limit[Build has hit timeout limit]). For this, we can increase the `no_output_timeout` for the maven sync command (see https://github.com/micrometer-metrics/micrometer/commit/a73f7d071b3b03cf7022c02ad9c860e7798ae11d[a73f7d0]).
 
 To restart a failed job without running the whole workflow again, select the arrow to the right of "Rerun" on the failed workflow from https://circleci.com/gh/micrometer-metrics/workflows/micrometer[the workflows view], and choose "Rerun from failed".
 
@@ -52,8 +52,8 @@ Knowing these details shouldn't be necessary for successfully making releases, b
 
 ==== Dynamic version
 
-The project version is determined at build time by the https://github.com/spring-gradle-plugins/spring-release-plugin[spring-release-plugin] which extends the https://github.com/nebula-plugins/nebula-release-plugin[nebula-release-plugin].
+The project version is determined at build time by the https://github.com/nebula-plugins/nebula-release-plugin[nebula-release-plugin].
 
-==== Publishing to Bintray
+==== Publishing
 
-The publishing of artifacts and versions to Bintray is handled by the https://github.com/spring-gradle-plugins/spring-bintray-plugin[spring-bintray-plugin] which extends the https://github.com/bintray/gradle-bintray-plugin[gradle-bintray-plugin].
+Publishing of the artifacts is handled by the https://github.com/nebula-plugins/nebula-publishing-plugin[Nebula Publishing Plugin] and the https://github.com/gradle-nexus/publish-plugin[Gradle Nexus Publish Plugin]
