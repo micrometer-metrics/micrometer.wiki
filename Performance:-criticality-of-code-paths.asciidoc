@@ -3,14 +3,14 @@ NOTE: This wiki is currently a Work-In-Progress.
 Performance of Micrometer code is an important concern, but not all code paths have the same criticality to runtime performance. In addition to the time to execute code paths, we must also be conscious of garbage generated.
 
 ## Highly critical paths
-Code paths that are executed in line with user code directly add to the execution time of user code. Performance of these code paths are of highest criticality, especially if they may be used in short and often executed parts of user code.
+Code paths that are executed in-line with user code directly add to the execution time of user code. Performance of these code paths are of highest criticality, especially if they may be used in short and often executed parts of user code.
 
 In these highly critical paths, sacrifices to code readability may be made where significant performance benefits can be demonstrated.
 
 ### Recording a measurement
-This is the most critical path because it is expected to be called most often in line with user code.
+This is the most critical path because it is expected to be called most often in-line with user code.
 
-The code for recording largely depends on the meter implementation, but there is a lot of use of classes from the `java.util.concurrent.atomic` package. Look, for example, at the implementation for the `increment` method for a `Counter` or the `record` method for a `Timer`/`DistributionSummary`.
+The code for recording largely depends on the meter implementation, but there is a lot of use of classes from the `java.util.concurrent.atomic` package. Look at the implementations of the `increment` method for a `Counter` or the `record` method for a `Timer`/`DistributionSummary`, e.g. https://github.com/micrometer-metrics/micrometer/blob/d212d90cd8ec9097770d5056306e1f136ac0b1f3/micrometer-core/src/main/java/io/micrometer/core/instrument/cumulative/CumulativeCounter.java#L31-L34[CumulativeCounter] / https://github.com/micrometer-metrics/micrometer/blob/f5ea2a69d81a656ff38233d4f1aedc79e3317c45/micrometer-core/src/main/java/io/micrometer/core/instrument/step/StepTimer.java#L57-L63[StepTimer]. 
 
 // TODO: gauge?
 
@@ -19,7 +19,7 @@ In many cases, a meter will be retrieved each time to record a measurement. In s
 
 The `Builder` API for meters will often be used as a way to retrieve meters. The builder does come with the cost of allocation. https://github.com/micrometer-metrics/micrometer/blob/82a8586bbe986e61d8adcc116b132a81a24c3a32/micrometer-core/src/main/java/io/micrometer/core/instrument/binder/jetty/JettySslHandshakeMetrics.java#L109-L121[For example]:
 
-.JettySslHandshakeMetrics retrieving meter via Builder
+.`JettySslHandshakeMetrics` retrieving meter via `Builder`
 [source,java]
 ----
 @Override
@@ -37,15 +37,17 @@ public void handshakeSucceeded(Event event) {
 }
 ----
 
-Any tags on the meter will involve the `Tag` and `Tags` API.
+Any tags will involve the `Tag` and `Tags` API.
+
+The combination of meter name and tags forms the `Meter` `Id`. If the combination of name + tags has not been registered before, the above code would create the `Meter`. If it had been created before, this would retrieve the previously created `Meter`.
 
 For the retrieval inside `MeterRegistry` code, besides getting the meter from the `Map` that holds meters, all `MeterFilter` are applied to the `Meter` or `Id` parameter to get the mapped ID which is the key for stored meters.
 
 ## Less critical paths
-Code paths that are executed separately from user code do not directly contribute to execution time. They do contribute indirectly since they are part of the same process. In a resource constrained environment, these code paths can contribute to user code execution time as much as the in line code paths.
+Some code paths are expected to be executed relatively less frequently. And some code paths are executed separately from user code, which does directly contribute to user code execution time. They do contribute indirectly since they are part of the same JVM/process. In a resource constrained environment, these code paths can contribute to user code execution time as much as the in-line code paths.
 
 ### Creating a meter
-While each unique meter will need to be created once during the lifetime of the application and often in line with user code, it is considered less critical than retrieving a meter or recording a measurement. This is because creation only happens once per meter, whereas retrieval and/or recording is expected to happen many times per meter over the lifetime of the application. Additionally, unbounded cardinality is an anti-pattern for metrics, so meters created should be far fewer than measurement recording or meter retrieval.
+While each unique meter will need to be created once during the lifetime of the application and often in-line with user code, it is considered less critical than retrieving a meter or recording a measurement. This is because creation only happens once per meter, whereas retrieval and/or recording is expected to happen many times per meter over the lifetime of the application. Additionally, since high cardinality is a concern because a meter per unique meter name + tag combination will be created, cardinality should be kept reasonably bounded and therefore meters created should be far fewer than the number of times recording a measurement or retrieving a meter.
 
 See https://github.com/micrometer-metrics/micrometer/blob/1edf1054d73bf59fe244c498a09146b2787b6153/micrometer-core/src/main/java/io/micrometer/core/instrument/MeterRegistry.java#L598-L635[this code block in `MeterRegistry`] for meter creation logic.
 
@@ -55,7 +57,7 @@ See https://github.com/micrometer-metrics/micrometer/blob/1edf1054d73bf59fe244c4
 
 * If a meter takes a `DistributionStatisticConfig`, the `configure` method for all `MeterFilter` will be called on the config.
 
-* Synthetic associations are marked.
+* https://github.com/micrometer-metrics/micrometer/blob/1edf1054d73bf59fe244c498a09146b2787b6153/micrometer-core/src/main/java/io/micrometer/core/instrument/Meter.java#L376-L385[Synthetic associations] are marked.
 
 * All `meterAddedListeners` are called on the meter before it is `put` into the meter `Map`.
 
