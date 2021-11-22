@@ -1,0 +1,228 @@
+= DECISION CHART
+
+image::https://docs.google.com/drawings/d/e/2PACX-1vQZQjZ339FGJGCxPTKHjYNvkbvUTBu_jn_1e3mHkL0q3VwmgPxoOSr_WwNIYbavmum0wZjxqhJSYCH0/pub?w=1527&h=1228[]
+
+= DECISIONS (ORANGE BOXES)
+
+== DOES YOUR PROJECT HAVE ANY MICROMETER INSTRUMENTATION?
+
+* Are you using Micrometer's `Timer` or `Sample` APIs ?
+* Are you using any other Micrometer's `Meters`?
+
+If you're using `Timer` or `Sample` then you're an immediate candidate for having an out of the box support for the extended observability functionality.
+
+If you're using **just** `Gauges`, `DistributionSummary` & `Counters` we can discuss whether they are properly used but most likely you're NOT a candidate for out of the box support for extended observability functionality.
+
+== IS THERE A SPRING CLOUD SLEUTH INSTRUMENTATION OF YOUR PROJECT?
+
+* Do you see your project listed in this https://docs.spring.io/spring-cloud-sleuth/docs/3.1.0-RC1/reference/html/integrations.html#sleuth-integration[documentation]? 
+* Do you see your project in this list of https://github.com/spring-cloud-samples/spring-cloud-sleuth-samples/[samples] ?
+
+If either of the statements is `true` then your project is already instrumented by Spring Cloud Sleuth.
+
+== ARE YOU SATISFIED WITH THE CURRENT INSTRUMENTATION?
+
+* Is Sleuth using proper components of your project? Would you use the same APIs, same components if you wrote it yourself?
+* Does Sleuth create useful span / tags ? As a user would you find them helpful when debugging issues on production?
+
+If your project is listed https://github.com/spring-cloud-samples/spring-cloud-sleuth-samples/[in the spring cloud sleuth samples] you can run according to the provided https://github.com/spring-cloud-samples/spring-cloud-sleuth-samples/#turning-on-zipkin-support[docs].
+
+If you were a user of your own project and you would be having issues with your library, would the provided information be helpful? Are the names of spans OK? Are the tags helpful?
+
+= PROCESSES (YELLOW BOXES)
+
+== WE NEED TO MERGE WHAT'S THERE IN SLEUTH WITH WHAT YOU HAVE WITH MICROMETER. 
+
+We'll have to sit down and analyze what's there in Sleuth and how it works with what you have there in your project. We would be more than happy if you helped us out with an initial analysis.
+
+==  CHECK ALL THE PLACES WHERE MICROMETER IS USED. IF THERE'S A PLACE WHERE AN ELEMENT IS <TIMED> ENSURE THAT IT'S REWRITTEN TO USE THE <SAMPLE> API.
+
+If you're using a `Timer` we would like you to rewrite it to use `Timer.Sample` using Micrometer `2.0.0-SNAPSHOT`. The reason is that Sample uses the new handler mechanism that allows to transparently add tracing support.
+
+Before
+
+```java
+  long startTime = System.nanoTime();
+  // do some work
+  Timer.builder("timerName").tag("metrics-tag", "metrics-tag-value").register(meterRegistry).record(System.nanoTime() - startTime, TimeUnit.NANOSECONDS);
+```
+
+After
+
+```java
+ class MyHandlerContext extends Timer.HandlerContext {
+  
+  @Override
+  public Tags getLowCardinalityTags() {
+    // all metrics tags go here
+    return Tags.of("metrics-tag", "metrics-tag-value");
+  }
+ }
+
+  Timer.Sample sample = Timer.start(meterRegistry, new MyHandlerContext());
+  // do some work
+  sample.stop(Timer.builder("timerName"));
+```
+
+In case your tags depend on e.g. an HTTP request or more object you can extend the `Timer.HandlerContext` as follows.
+
+Before
+
+```java
+ long startTime = System.nanoTime();
+ HttpRequest httpRequest = ...;
+ // do some work
+ Timer.builder("timerName")
+         .tag("http.method", httpRequest.method())
+         .register(meterRegistry).record(System.nanoTime() - startTime, TimeUnit.NANOSECONDS);
+```
+
+After
+
+```java
+ class HttpHandlerContext extends Timer.HandlerContext {
+  private final HttpRequest httpRequest;
+
+  HttpHandlerContext(HttpRequest httpRequest) {
+    this.httpRequest = httpRequest;
+  }
+
+  @Override
+  public Tags getLowCardinalityTags() {
+   return Tags.of("http.method", this.httpRequest.method());
+  }
+ }
+
+ Timer.Sample sample = Timer.start(meterRegistry, new HttpHandlerContext(httpRequest));
+ // do some work
+ sample.stop(Timer.builder("timerName"));
+```
+
+== YOU NEED TO COPY SLEUTH’S CODE TO YOUR PROJECT AND REWRITE THE SLEUTH’S <TRACER> API TO MICROMETER’S <SAMPLE> API. 
+
+Before (Sleuth's code)
+
+```java
+try (Tracer.SpanInScope ws = this.tracer.withSpan(span.name("somename").start())) {
+  span.tag("tracing-tag", "tracing-tag-value");
+  // do some work
+  return something;
+} 
+catch(Exception ex) {
+  span.error(ex);
+} finally {
+  span.end();
+}
+```
+ 
+After (Sample API)
+ 
+```java
+  Timer.Sample sample = Timer.start(meterRegistry, new Timer.HandlerContext() {
+                @Override
+                public Tags getHighCardinalityTags() {
+                    // all tracing tags go here
+                    return Tags.of("tracing-tag", "tracing-tag-value");
+                }
+            });
+  try {
+    // do some work
+    return something;
+  } catch(Exception ex) {
+    sample.error(ex);
+  } finally {
+    sample.stop(Timer.builder("somename"));
+  }
+```
+
+== CHECK WHETHER METRICS AND SPANS ARE LOOKING FINE (METRIC / SPAN NAMES, TAGS ARE OK)
+
+To test the combination of OTel, Zipkin, Brave and Wavefront the https://github.com/micrometer-metrics/tracing[Micrometer Tracing] project contains a test library that allows to run your code with all the necessary setup already provided for you. The only thing you need to do is to provide certain configuration values (e.g. Wavefront Token, Wavefront Server).
+
+= FAQ
+
+== I don't know anything about tracing, can you explain it?
+
+You can read more about it in the https://docs.spring.io/spring-cloud-sleuth/docs/current/reference/html/getting-started.html#getting-started-terminology[Spring Cloud Sleuth documentation].
+
+== What is Brave?
+
+To control a lifecycle of a Span we need a Tracer. https://github.com/openzipkin/brave[Brave] is an implementation of a Tracer. Brave is an extremely mature project.
+
+== What is OTel (OpenTelemetry)?
+
+To control a lifecycle of a Span we need a Tracer. https://github.com/open-telemetry/opentelemetry-java[OTel] is an implementation of a Tracer. It's getting a lot of attention recently.
+
+== What is Context Propagation?
+
+In order to propagate tracing information (e.g. Trace & Span) we need to also propagate it via threads and network. Context propagation is the process of writing such instrumentation of frameworks that the context is not lost while switching threads and that the context information is injected when going over a network (e.g. injected to the HTTP headers).
+
+== What is Zipkin?
+
+https://github.com/openzipkin/zipkin/[Zipkin] is a distributed tracing system. It helps gather timing data needed to troubleshoot latency problems in service architectures. Features include both the collection and lookup of this data.
+
+=== How do I run Zipkin?
+
+You can run it by using Docker as presented below. For more information read this https://github.com/openzipkin/zipkin/#quick-start[doc].
+
+```
+$ docker run -d -p 9411:9411 openzipkin/zipkin
+```
+
+== What is Wavefront?
+
+https://docs.wavefront.com/wavefront_introduction.html[Tanzu Observability by Wavefront] is a high-performance streaming analytics platform that supports observability for metrics, counters, histograms, and traces/spans. Wavefront is unique because it scales to very high data ingestion rates and query loads. You can collect data from many services and sources across your entire application stack, and can look at details for earlier data that were ingested earlier.
+
+== What do Micrometer, Micrometer Tracing and Sleuth have in common?
+
+https://docs.spring.io/spring-cloud-sleuth/docs/current/reference/html/[Spring Cloud Sleuth] is a Spring Cloud project that instruments various libraries with an abstraction over Tracers. Its next release will be in version `3.1.0` and it will be the last feature release of that project. For Spring 6 and Spring Boot 3 there will be no Sleuth compatible version.
+
+https://micrometer.io/[Micrometer] is a metrics facade. Starting from version `2.0.x` it will support handler mechanisms that allow to inject behaviour when a `Timer.Sample` was started, stopped etc.
+
+https://github.com/micrometer-metrics/tracing/[Micrometer Tracing] is a tracing facade. It's a new project that has a port of Spring Cloud Sleuth's API, the Brave Tracer bridge, the OTel Tracer bridge (https://github.com/spring-projects-experimental/spring-cloud-sleuth-otel/[ported from here]), the Wavefront reporter code and the test code to help you set things up in no time. Micrometer Tracing uses Micrometer `2.0.0-SNAPSHOT` and provides tracing related handlers.
+
+== How can I write a unit test for my instrumentation?
+
+You can write a unit test that will assert that a `Timer` has been succesfully registered. You can use the `MeterRegistryAssert` to get the fluent assertions with AssertJ.
+
+```java
+// PRODUCTION CODE
+SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+Timer.Sample sample = Timer.start(meterRegistry);
+// do some work
+sample.stop(Timer.builder("timerName").tag("tag", "value"));
+
+// TEST CODE
+MeterRegistryAssert.assertThat(meterRegistry).hasTimerWithNameAndTags("timerName", Tags.of("tag", "value"))
+```
+
+As for tracing you can leverage the `Micrometer Tracing` sample test runner that we have described in this doc.
+
+== How can I write an integration test for my instrumentation?
+
+You don't necessarily need to... We encourage the teams to register an account in Wavefront, run Zipkin locally and create a sample that should connect to those. You can use the https://github.com/micrometer-metrics/tracing/tree/main/micrometer-tracing-test[Micrometer Tracing Test] module to extend a JUnit5 base class (`SampleTestRunner`) that will set up Wavefront and Zipkin with Brave and OTel for you. Your only concern is to provide Wavefront configuration (token) and the code you want to test. Check the example below.
+
+```java
+class SpringFrameworkObservabilityTests extends SampleTestRunner {
+
+    SampleTestRunnerTests() {
+        super(SampleTestRunner.SamplerRunnerConfig.builder()
+                // that's the default - you don't have to explicitly set it
+                .wavefrontUrl("https://vmware.wavefront.com")
+                // that's the default - you don't have to explicitly set it
+                .zipkinUrl("http://localhost:9411")
+                // you must pass the token to check on Wavefront
+                .wavefrontToken("foo")
+                .build());
+    }
+  
+    @Override
+    public BiConsumer<Tracer, MeterRegistry> yourCode() {
+        return (tracer, meterRegistry) -> {
+            Timer.Sample start = Timer.start(meterRegistry);
+            // here you want to run the logic you would like to observe
+            start.stop(Timer.builder("name"));
+        };
+    }
+}
+```
