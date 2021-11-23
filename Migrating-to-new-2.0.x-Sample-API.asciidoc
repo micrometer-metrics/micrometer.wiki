@@ -125,7 +125,7 @@ After (Sample API)
                     return Tags.of("tracing-tag", "tracing-tag-value");
                 }
             });
-  try {
+  try (Timer.Scope scope = sample.makeCurrent()) {
     // do some work
     return something;
   } catch(Exception ex) {
