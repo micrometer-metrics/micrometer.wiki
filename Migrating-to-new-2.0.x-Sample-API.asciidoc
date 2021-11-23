@@ -157,6 +157,10 @@ To control a lifecycle of a Span we need a Tracer. https://github.com/open-telem
 
 In order to propagate tracing information (e.g. Trace & Span) we need to also propagate it via threads and network. Context propagation is the process of writing such instrumentation of frameworks that the context is not lost while switching threads and that the context information is injected when going over a network (e.g. injected to the HTTP headers).
 
+=== In my project I will need to inject / extract Context, now what?
+
+You can check how we're doing things with HTTP in the https://github.com/micrometer-metrics/tracing/tree/main/micrometer-tracing/src/main/java/io/micrometer/tracing/handler[micrometer-tracing] project and do accordingly. If that's not helpful do not hesitate to contact us, we'll help!
+
 == What is Zipkin?
 
 https://github.com/openzipkin/zipkin/[Zipkin] is a distributed tracing system. It helps gather timing data needed to troubleshoot latency problems in service architectures. Features include both the collection and lookup of this data.
@@ -225,4 +229,18 @@ class SpringFrameworkObservabilityTests extends SampleTestRunner {
         };
     }
 }
+```
+
+== What is this `Timer.Scope` about?
+
+We wanted to separate creation of Samples from putting them in scope. That means that when you put the Sample in scope by calling `Timer.Scope scope = sample.makeCurrent()` the handlers can perform specific actions on scope opened and on scope closed. This might be putting objects to ThreadLocal or putting entries in MDC. This might not be relevant from only Metrics point of view, however it's critical from Tracing / Logging perspective. The rule of thumb should be that wherever there's user code that we are wrapping we should wrap it as follows:
+
+```java
+try (Timer.Scope scope = sample.makeCurrent()) {
+    return userCodeThatWeAreWrapping();
+  } catch(Exception ex) {
+    sample.error(ex);
+  } finally {
+    sample.stop(Timer.builder("somename"));
+  }
 ```
