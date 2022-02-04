@@ -187,13 +187,16 @@ You can write a unit test that will assert that a `Timer` has been succesfully r
 
 ```java
 // PRODUCTION CODE
-SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
-Timer.Sample sample = Timer.start(meterRegistry);
+SimpleMeterRegistry registry = new SimpleMeterRegistry();
+registry.withTimerObservationHandler();
+Observation observation = Observation.start("test", registry)
+        .lowCardinalityTag("tag", "value");
 // do some work
-sample.stop(Timer.builder("timerName").tag("tag", "value"));
+observation.stop();
 
 // TEST CODE
-MeterRegistryAssert.assertThat(meterRegistry).hasTimerWithNameAndTags("timerName", Tags.of("tag", "value"))
+ObservationRegistryAssert.assertThat(registry).doesNotHaveRemainingObservation();
+MeterRegistryAssert.assertThat(registry).hasTimerWithNameAndTags("test", Tags.of("tag", "value"));
 ```
 
 As for tracing you can leverage the `Micrometer Tracing` sample test runner that we have described in this doc.
@@ -219,9 +222,9 @@ class SpringFrameworkObservabilityTests extends SampleTestRunner {
     @Override
     public BiConsumer<Tracer, MeterRegistry> yourCode() {
         return (tracer, meterRegistry) -> {
-            Timer.Sample start = Timer.start(meterRegistry);
+            Observation observation = Observation.start("test", registry);
             // here you want to run the logic you would like to observe
-            start.stop(Timer.builder("name"));
+            observation.stop();
         };
     }
 }
