@@ -9,9 +9,9 @@ image::https://docs.google.com/drawings/d/e/2PACX-1vQZQjZ339FGJGCxPTKHjYNvkbvUTB
 * Are you using Micrometer's `Timer` or `Sample` APIs ?
 * Are you using any other Micrometer's `Meters`?
 
-If you're using `Timer` or `Sample` then you're an immediate candidate for having an out of the box support for the extended observability functionality.
+If you're using `Timer` or `Sample` then you're an immediate candidate for having support by the Observation API.
 
-If you're using **just** `Gauges`, `DistributionSummary` & `Counters` we can discuss whether they are properly used but most likely you're NOT a candidate for out of the box support for extended observability functionality.
+If you're using **just** `Gauges`, `DistributionSummary`, `Counters`, etc. we can discuss whether they are properly used but most likely you're NOT a candidate for using the Observation API.
 
 == IS THERE A SPRING CLOUD SLEUTH INSTRUMENTATION OF YOUR PROJECT?
 
@@ -35,70 +35,68 @@ If you were a user of your own project and you would be having issues with your 
 
 We'll have to sit down and analyze what's there in Sleuth and how it works with what you have there in your project. We would be more than happy if you helped us out with an initial analysis.
 
-==  CHECK ALL THE PLACES WHERE MICROMETER IS USED. IF THERE'S A PLACE WHERE AN ELEMENT IS <TIMED> ENSURE THAT IT'S REWRITTEN TO USE THE <SAMPLE> API.
+==  CHECK ALL THE PLACES WHERE MICROMETER IS USED. IF THERE'S A PLACE WHERE AN ELEMENT IS <TIMED> ENSURE THAT IT'S REWRITTEN TO USE THE <OBSERVATION> API.
 
-If you're using a `Timer` we would like you to rewrite it to use `Timer.Sample` using Micrometer `2.0.0-SNAPSHOT`. The reason is that Sample uses the new handler mechanism that allows to transparently add tracing support.
+If you're using a `Timer` we would like you to rewrite it to use `Observation` using Micrometer `2.0.0-SNAPSHOT`. The reason is that Observation uses the new handler mechanism that allows us to transparently add tracing support.
 
 Before
 
 ```java
-  long startTime = System.nanoTime();
-  // do some work
-  Timer.builder("timerName").tag("metrics-tag", "metrics-tag-value").register(meterRegistry).record(System.nanoTime() - startTime, TimeUnit.NANOSECONDS);
+Timer.Sample sample = Timer.start();
+// do some work
+sample.stop(
+    Timer.builder("test.timer")
+        .tag("metrics-tag", "metrics-tag-value")
+        .register(registry)
+);
 ```
 
 After
 
 ```java
- class MyHandlerContext extends Timer.HandlerContext {
-  
-  @Override
-  public Tags getLowCardinalityTags() {
-    // all metrics tags go here
-    return Tags.of("metrics-tag", "metrics-tag-value");
-  }
- }
-
-  Timer.Sample sample = Timer.start(meterRegistry, new MyHandlerContext());
-  // do some work
-  sample.stop(Timer.builder("timerName"));
+Observation observation = Observation.start("test.observation", registry)
+    .lowCardinalityTag("metrics-tag", "metrics-tag-value");
+// do some work
+observation.stop();
 ```
 
-In case your tags depend on e.g. an HTTP request or more object you can extend the `Timer.HandlerContext` as follows.
+In case your tags depend on e.g. an HTTP request or more object you can extend the `Observation.Context` as follows.
 
 Before
 
 ```java
- long startTime = System.nanoTime();
- HttpRequest httpRequest = ...;
- // do some work
- Timer.builder("timerName")
-         .tag("http.method", httpRequest.method())
-         .register(meterRegistry).record(System.nanoTime() - startTime, TimeUnit.NANOSECONDS);
+HttpRequest httpRequest = ...;
+Timer.Sample sample = Timer.start();
+// do some work
+sample.stop(
+    Timer.builder("test.timer")
+        .tag("http.method", httpRequest.method())
+        .register(registry)
+);
 ```
 
 After
 
 ```java
- class HttpHandlerContext extends Timer.HandlerContext {
-  private final HttpRequest httpRequest;
+class HttpContext extends Observation.Context {
+    private final HttpRequest httpRequest;
 
-  HttpHandlerContext(HttpRequest httpRequest) {
-    this.httpRequest = httpRequest;
-  }
+    HttpContext(HttpRequest httpRequest) {
+        this.httpRequest = httpRequest;
+    }
 
-  @Override
-  public Tags getLowCardinalityTags() {
-   return Tags.of("http.method", this.httpRequest.method());
-  }
- }
+    @Override
+    public Tags getLowCardinalityTags() {
+        return Tags.of("http.method", this.httpRequest.method());
+    }
+}
 
- Timer.Sample sample = Timer.start(meterRegistry, new HttpHandlerContext(httpRequest));
- // do some work
- sample.stop(Timer.builder("timerName"));
+Observation observation = Observation.start("test.observation", new HttpContext(httpRequest), registry);
+// do some work
+observation.stop();
 ```
 
-== YOU NEED TO COPY SLEUTH’S CODE TO YOUR PROJECT AND REWRITE THE SLEUTH’S <TRACER> API TO MICROMETER’S <SAMPLE> API. 
+== YOU NEED TO COPY SLEUTH’S CODE TO YOUR PROJECT AND REWRITE THE SLEUTH’S <TRACER> API TO MICROMETER’S <OBSERVATION> API. 
 
 Before (Sleuth's code)
 
@@ -110,29 +108,27 @@ try (Tracer.SpanInScope ws = this.tracer.withSpan(span.name("somename").start())
 } 
 catch(Exception ex) {
   span.error(ex);
-} finally {
+}
+finally {
   span.end();
 }
 ```
  
-After (Sample API)
+After (Observation API)
  
 ```java
-  Timer.Sample sample = Timer.start(meterRegistry, new Timer.HandlerContext() {
-                @Override
-                public Tags getHighCardinalityTags() {
-                    // all tracing tags go here
-                    return Tags.of("tracing-tag", "tracing-tag-value");
-                }
-            });
-  try (Timer.Scope scope = sample.makeCurrent()) {
+Observation observation = Observation.start("test.observation", registry)
+        .highCardinalityTag("tracing-tag", "tracing-tag-value");
+try (Observation.Scope scope = observation.openScope()) {
     // do some work
     return something;
-  } catch(Exception ex) {
-    sample.error(ex);
-  } finally {
-    sample.stop(Timer.builder("somename"));
-  }
+}
+catch(Exception ex) {
+    observation.error(ex);
+}
+finally {
+    observation.stop();
+}
 ```
 
 == CHECK WHETHER METRICS AND SPANS ARE LOOKING FINE (METRIC / SPAN NAMES, TAGS ARE OK)
@@ -181,7 +177,7 @@ https://docs.wavefront.com/wavefront_introduction.html[Tanzu Observability by Wa
 
 https://docs.spring.io/spring-cloud-sleuth/docs/current/reference/html/[Spring Cloud Sleuth] is a Spring Cloud project that instruments various libraries with an abstraction over Tracers. Its next release will be in version `3.1.0` and it will be the last feature release of that project. For Spring 6 and Spring Boot 3 there will be no Sleuth compatible version.
 
-https://micrometer.io/[Micrometer] is a metrics facade. Starting from version `2.0.x` it will support handler mechanisms that allow to inject behaviour when a `Timer.Sample` was started, stopped etc.
+https://micrometer.io/[Micrometer] is a metrics facade. Starting from version `2.0.x` it will support handler mechanisms that allow to inject behavior when an `Observation` was started, stopped etc.
 
 https://github.com/micrometer-metrics/tracing/[Micrometer Tracing] is a tracing facade. It's a new project that has a port of Spring Cloud Sleuth's API, the Brave Tracer bridge, the OTel Tracer bridge (https://github.com/spring-projects-experimental/spring-cloud-sleuth-otel/[ported from here]), the Wavefront reporter code and the test code to help you set things up in no time. Micrometer Tracing uses Micrometer `2.0.0-SNAPSHOT` and provides tracing related handlers.
 
@@ -231,16 +227,18 @@ class SpringFrameworkObservabilityTests extends SampleTestRunner {
 }
 ```
 
-== What is this `Timer.Scope` about?
+== What is this `Observation.Scope` about?
 
-We wanted to separate creation of Samples from putting them in scope. That means that when you put the Sample in scope by calling `Timer.Scope scope = sample.makeCurrent()` the handlers can perform specific actions on scope opened and on scope closed. This might be putting objects to ThreadLocal or putting entries in MDC. This might not be relevant from only Metrics point of view, however it's critical from Tracing / Logging perspective. The rule of thumb should be that wherever there's user code that we are wrapping we should wrap it as follows:
+We wanted to separate creation of Observations from putting them in scope. That means that when you put the Observation in scope by calling `Observation.Scope scope = observation.openScope();` the handlers can perform specific actions on scope opened and on scope closed. This might be putting objects to `ThreadLocal` or putting entries in `MDC`. This might not be relevant from only Metrics point of view, however it's critical from Tracing / Logging perspective. The rule of thumb should be that wherever there's user code that we are wrapping we should wrap it as follows:
 
 ```java
-try (Timer.Scope scope = sample.makeCurrent()) {
+try (Observation.Scope scope = observation.openScope()) {
     return userCodeThatWeAreWrapping();
-  } catch(Exception ex) {
-    sample.error(ex);
-  } finally {
-    sample.stop(Timer.builder("somename"));
-  }
+}
+catch(Exception ex) {
+    observation.error(ex);
+}
+finally {
+    observation.stop();
+}
 ```
