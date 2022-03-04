@@ -1,3 +1,6 @@
+## Migration guides
+
+
 ## Release notes
 https://github.com/micrometer-metrics/micrometer/releases/tag/v1.8.0[1.8] +
 https://github.com/micrometer-metrics/micrometer/releases/tag/v1.7.0[1.7] +
