@@ -54,10 +54,9 @@ sample.stop(
 After
 
 ```java
-Observation observation = Observation.start("test.observation", registry)
-    .lowCardinalityTag("metrics-tag", "metrics-tag-value");
-// do some work
-observation.stop();
+Observation.createNotStarted("test.observation", registry)
+    .lowCardinalityTag("metrics-tag", "metrics-tag-value")
+    .observe(() -> doSomeWorkHere());
 ```
 
 In case your tags depend on e.g. an HTTP request or more object you can extend the `Observation.Context` as follows.
@@ -91,9 +90,8 @@ class HttpContext extends Observation.Context {
     }
 }
 
-Observation observation = Observation.start("test.observation", new HttpContext(httpRequest), registry);
-// do some work
-observation.stop();
+Observation.createNotStarted("test.observation", new HttpContext(httpRequest), registry)
+  .observe(() -> doSomeWork());
 ```
 
 == YOU NEED TO COPY SLEUTH’S CODE TO YOUR PROJECT AND REWRITE THE SLEUTH’S <TRACER> API TO MICROMETER’S <OBSERVATION> API. 
@@ -117,18 +115,9 @@ finally {
 After (Observation API)
  
 ```java
-Observation observation = Observation.start("test.observation", registry)
-        .highCardinalityTag("tracing-tag", "tracing-tag-value");
-try (Observation.Scope scope = observation.openScope()) {
-    // do some work
-    return something;
-}
-catch(Exception ex) {
-    observation.error(ex);
-}
-finally {
-    observation.stop();
-}
+Observation.createNotStarted("test.observation", registry)
+        .highCardinalityTag("tracing-tag", "tracing-tag-value")
+        .observe(() -> doSth());
 ```
 
 == CHECK WHETHER METRICS AND SPANS ARE LOOKING FINE (METRIC / SPAN NAMES, TAGS ARE OK)
@@ -183,27 +172,56 @@ https://github.com/micrometer-metrics/tracing/[Micrometer Tracing] is a tracing 
 
 == How can I write a unit test for my instrumentation?
 
-You can write a unit test that will assert that a `Timer` has been succesfully registered. You can use the `MeterRegistryAssert` to get the fluent assertions with AssertJ.
+You can write a unit test that will assert that an `Observation` was created with proper values.
+
+Production code that uses the `micrometer-observation` JAR.
 
 ```java
-// PRODUCTION CODE
-SimpleMeterRegistry registry = new SimpleMeterRegistry();
-registry.withTimerObservationHandler();
-Observation observation = Observation.start("test", registry)
-        .lowCardinalityTag("tag", "value");
-// do some work
-observation.stop();
+class Example {
 
-// TEST CODE
-ObservationRegistryAssert.assertThat(registry).doesNotHaveRemainingObservation();
-MeterRegistryAssert.assertThat(registry).hasTimerWithNameAndTags("test", Tags.of("tag", "value"));
+        private final ObservationRegistry registry;
+
+        Example(ObservationRegistry registry) {
+            this.registry = registry;
+        }
+
+        void run() {
+            Observation.createNotStarted("foo", registry)
+                    .lowCardinalityTag("lowTag", "lowTagValue")
+                    .highCardinalityTag("highTag", "highTagValue")
+                    .observe(() -> System.out.println("Hello"));
+        }
+    }
 ```
 
-As for tracing you can leverage the `Micrometer Tracing` sample test runner that we have described in this doc.
+Test code that uses the `micrometer-observation-test` JAR.
+
+```java
+// create a test registry in your tests
+TestObservationRegistry registry = TestObservationRegistry.create();
+
+@Test
+    void should_assert_your_observation() {
+        // run your production code
+        new Example(registry).run();
+
+        // check your observation
+        assertThat(registry)
+                .thenObservationWithNameEqualTo("foo")
+                    .hasHighCardinalityTag("highTag", "highTagValue")
+                    .hasLowCardinalityTag("lowTag", "lowTagValue")
+                    .isStarted()
+                    .isStopped()
+                .backToMockObservationRegistry()
+                    .doesNotHaveRemainingObservation();
+    }
+```
+
+As for integration tests using metrics & tracing you can use the `Micrometer Tracing` sample test runner that we have described in this doc.
 
 == How can I write an integration test for my instrumentation?
 
-You don't necessarily need to... We encourage the teams to register an account in Wavefront, run Zipkin locally and create a sample that should connect to those. You can use the https://github.com/micrometer-metrics/tracing/tree/main/micrometer-tracing-test[Micrometer Tracing Test] module to extend a JUnit5 base class (`SampleTestRunner`) that will set up Wavefront and Zipkin with Brave and OTel for you. Your only concern is to provide Wavefront configuration (token) and the code you want to test. Check the example below.
+You don't necessarily need to... We encourage the teams to register an account in Wavefront, run Zipkin locally and create a sample that should connect to those. You can use the https://github.com/micrometer-metrics/tracing/tree/main/micrometer-tracing-integration-test[Micrometer Tracing Test] module to extend a JUnit5 base class (`SampleTestRunner`) that will set up Wavefront and Zipkin with Brave and OTel for you. Your only concern is to provide Wavefront configuration (token) and the code you want to test. Check the example below.
 
 ```java
 class SpringFrameworkObservabilityTests extends SampleTestRunner {
@@ -220,11 +238,9 @@ class SpringFrameworkObservabilityTests extends SampleTestRunner {
     }
   
     @Override
-    public BiConsumer<Tracer, MeterRegistry> yourCode() {
+    public SampleTestRunnerConsumer yourCode() {
         return (tracer, meterRegistry) -> {
-            Observation observation = Observation.start("test", registry);
             // here you want to run the logic you would like to observe
-            observation.stop();
         };
     }
 }
@@ -235,6 +251,10 @@ class SpringFrameworkObservabilityTests extends SampleTestRunner {
 We wanted to separate creation of Observations from putting them in scope. That means that when you put the Observation in scope by calling `Observation.Scope scope = observation.openScope();` the handlers can perform specific actions on scope opened and on scope closed. This might be putting objects to `ThreadLocal` or putting entries in `MDC`. This might not be relevant from only Metrics point of view, however it's critical from Tracing / Logging perspective. The rule of thumb should be that wherever there's user code that we are wrapping we should wrap it as follows:
 
 ```java
+// Injected via framework
+ObservationRegistry registry = ObservationRegistry.create();
+
+Observation observation = Observation.createNotStarted("name", registry)
 try (Observation.Scope scope = observation.openScope()) {
     return userCodeThatWeAreWrapping();
 }
@@ -244,4 +264,13 @@ catch(Exception ex) {
 finally {
     observation.stop();
 }
+```
+
+A shorter version would be
+
+```java
+// Injected via framework
+ObservationRegistry registry = ObservationRegistry.create();
+
+Observation.createNotStarted("name", registry).observe(() -> userCodeThatWeAreWrapping());
 ```
