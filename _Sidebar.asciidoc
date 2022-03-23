@@ -1,5 +1,6 @@
 ## Migration guides
-https://github.com/micrometer-metrics/micrometer/wiki/Migration-guide-1.9[1.9 migration guide] +
+https://github.com/micrometer-metrics/micrometer/wiki/Migration-guide-1.9[1.9 Migration Guide] +
+https://github.com/micrometer-metrics/micrometer/wiki/2.0-Migration-Guide[2.0 Migration Guide] +
 
 ## Release notes
 https://github.com/micrometer-metrics/micrometer/releases/tag/v1.8.0[1.8] +
