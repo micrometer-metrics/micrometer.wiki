@@ -7,7 +7,13 @@ Git tags in a specific format are how we mark and start the release process. Onc
 * See our https://github.com/micrometer-metrics/micrometer/blob/master/.circleci/config.yml[CircleCI workflow/jobs definition]
 * See the https://github.com/micrometer-metrics/micrometer/blob/master/gradle/deploy.sh[deploy script] used to publish artifacts
 
-Once all changes for a release have been made (PRs merged, dependency lock files are generated) and CI builds are passing, start the release process by following the steps below.
+== 0) Prerequisites
+
+Make all the changes you want before the release:
+
+- Merge PRs
+- Generate (if this is a Milestone/RC release) or update the dependency lock files: `./gradlew resolveAndLockAll --write-locks --no-build-cache`
+- Make sure that the CI build is passing after these changes
 
 == 1) Tag a release
 
@@ -24,6 +30,10 @@ If the previous step succeeded, artifacts are published to Maven Central but the
 == 4) Close the milestone
 
 Go to the https://github.com/micrometer-metrics/micrometer/milestones[milestones] and close the one that belongs to the release, this is also a good time to create a new one.
+
+== 5) Revert changes for Milestone/RC releases
+Revert dependency lock files commit (see prerequisites) only if this was a Milestone/RC release. +
+*If this wasn't a Milestone/RC release, skip this step.*
 
 ---
 
