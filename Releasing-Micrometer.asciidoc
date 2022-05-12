@@ -12,7 +12,7 @@ Git tags in a specific format are how we mark and start the release process. Onc
 Make all the changes you want before the release:
 
 - Merge PRs
-- Generate (if this is a Milestone/RC release) or update the dependency lock files: `./gradlew resolveAndLockAll --write-locks --no-build-cache`
+- Generate (if this is a Milestone/RC release) or update the dependency lock files: `./gradlew downloadDependencies resolveAndLockAll --write-locks --no-build-cache`
 - Make sure that the CI build is passing after these changes
 
 == 1) Tag a release
