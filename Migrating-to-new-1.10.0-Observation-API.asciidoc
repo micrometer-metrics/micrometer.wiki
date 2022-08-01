@@ -120,6 +120,45 @@ Observation.createNotStarted("test.observation", registry)
         .observe(() -> doSth());
 ```
 
+== YOU WANT TO DO EVERYTHING MANUALLY OR YOU WANT TO SIGNAL EVENTS
+
+Before (Sleuth's code)
+
+```java
+try (Tracer.SpanInScope ws = this.tracer.withSpan(span.name("somename").start())) {
+  span.tag("tracing-tag", "tracing-tag-value");
+  // do some work
+  span.event("look what happened");
+  return something;
+} 
+catch(Exception ex) {
+  span.error(ex);
+}
+finally {
+  span.end();
+}
+```
+
+After (Observation API)
+ 
+```java
+Observation observation = Observation.createNotStarted("test.observation", registry)
+        .highCardinalityTag("tracing-tag", "tracing-tag-value")
+        .start();
+try (Scope scope = openScope()) {
+  // do some work
+  observation.event("look what happened");
+  return something;
+}
+catch (Exception exception) {
+  observation.error(exception);
+  throw exception;
+}
+finally {
+  observation.stop();
+}
+```
+
 == CHECK WHETHER METRICS AND SPANS ARE LOOKING FINE (METRIC / SPAN NAMES, TAGS ARE OK)
 
 To test the combination of OTel, Zipkin, Brave and Wavefront the https://github.com/micrometer-metrics/tracing[Micrometer Tracing] project contains a test library that allows to run your code with all the necessary setup already provided for you. The only thing you need to do is to provide certain configuration values (e.g. Wavefront Token, Wavefront Server).
