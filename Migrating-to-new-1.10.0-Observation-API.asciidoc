@@ -37,7 +37,7 @@ We'll have to sit down and analyze what's there in Sleuth and how it works with 
 
 ==  CHECK ALL THE PLACES WHERE MICROMETER IS USED. IF THERE'S A PLACE WHERE AN ELEMENT IS <TIMED> ENSURE THAT IT'S REWRITTEN TO USE THE <OBSERVATION> API.
 
-If you're using a `Timer` we would like you to rewrite it to use `Observation` using Micrometer `2.0.0-SNAPSHOT`. The reason is that Observation uses the new handler mechanism that allows us to transparently add tracing support.
+If you're using a `Timer` we would like you to rewrite it to use `Observation` using Micrometer `1.10.0`. The reason is that Observation uses the new handler mechanism that allows us to transparently add tracing support.
 
 Before
 
@@ -205,9 +205,9 @@ https://docs.wavefront.com/wavefront_introduction.html[Tanzu Observability by Wa
 
 https://docs.spring.io/spring-cloud-sleuth/docs/current/reference/html/[Spring Cloud Sleuth] is a Spring Cloud project that instruments various libraries with an abstraction over Tracers. Its next release will be in version `3.1.0` and it will be the last feature release of that project. For Spring 6 and Spring Boot 3 there will be no Sleuth compatible version.
 
-https://micrometer.io/[Micrometer] is a metrics facade. Starting from version `2.0.x` it will support handler mechanisms that allow to inject behavior when an `Observation` was started, stopped etc.
+https://micrometer.io/[Micrometer] is a metrics facade. Starting from version `1.10.0` it will support handler mechanisms that allow to inject behavior when an `Observation` was started, stopped etc.
 
-https://github.com/micrometer-metrics/tracing/[Micrometer Tracing] is a tracing facade. It's a new project that has a port of Spring Cloud Sleuth's API, the Brave Tracer bridge, the OTel Tracer bridge (https://github.com/spring-projects-experimental/spring-cloud-sleuth-otel/[ported from here]), the Wavefront reporter code and the test code to help you set things up in no time. Micrometer Tracing uses Micrometer `2.0.0-SNAPSHOT` and provides tracing related handlers.
+https://github.com/micrometer-metrics/tracing/[Micrometer Tracing] is a tracing facade. It's a new project that has a port of Spring Cloud Sleuth's API, the Brave Tracer bridge, the OTel Tracer bridge (https://github.com/spring-projects-experimental/spring-cloud-sleuth-otel/[ported from here]), the Wavefront reporter code and the test code to help you set things up in no time. Micrometer Tracing uses Micrometer `1.10.0` and provides tracing related handlers.
 
 == How can I write a unit test for my instrumentation?
 
