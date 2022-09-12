@@ -19,7 +19,7 @@ Make all the changes you want before the release:
 
 A git tag and GitHub release can be made together at https://github.com/micrometer-metrics/micrometer/releases/new. Make maintenance release tags from the corresponding maintenance branch. For example, a release version 1.1.2 would be tagged as `v1.1.2` from the `1.1.x` branch.
 
-Release notes can be generated using https://github.com/spring-io/github-changelog-generator. GitHub's built-in release note generating feature only includes changes made via pull request.
+Release notes can be generated using https://github.com/spring-io/github-changelog-generator. GitHub's built-in release note generating feature only includes changes made via pull request. Note that since we do not make issues or pull requests for merging changes forward from maintenance branches, you will need to manually combine release notes. For example, if releasing a patch release for 1.8.x and 1.9.x, the changes in 1.8.x will have been merged forward to 1.9.x but the issues will only be marked for the 1.8.x milestone. When generating the 1.9.x release notes, combine the generated release notes for the 1.9.x release with the notes from the 1.8.x release.
 
 == 2) Wait for build/test/publish
 
