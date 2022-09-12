@@ -19,6 +19,8 @@ Make all the changes you want before the release:
 
 A git tag and GitHub release can be made together at https://github.com/micrometer-metrics/micrometer/releases/new. Make maintenance release tags from the corresponding maintenance branch. For example, a release version 1.1.2 would be tagged as `v1.1.2` from the `1.1.x` branch.
 
+Release notes can be generated using https://github.com/spring-io/github-changelog-generator. GitHub's built-in release note generating feature only includes changes made via pull request.
+
 == 2) Wait for build/test/publish
 
 The CI workflow will go through the steps of building, testing, and publishing the artifacts for the version.
