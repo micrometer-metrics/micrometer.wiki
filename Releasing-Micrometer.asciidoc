@@ -44,8 +44,7 @@ Revert dependency lock files commit (see prerequisites) only if this was a Miles
 === Prerequisites and setup
 
 To make a release, you need to have privileges to push tags to this repository.
-Secrets are encrypted and the key to decrypt them needs to be configured in the CI.
-You need privileges on the Micrometer CircleCI to approve the job that blocks the Maven Central sync.
+Secrets are configured in the CircleCI config.
 That's it. The rest is handled by plugins, scripts, and workflows.
 
 === Details
