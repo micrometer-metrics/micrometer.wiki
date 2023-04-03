@@ -41,16 +41,6 @@ Revert dependency lock files commit (see prerequisites) only if this was a Miles
 
 == Appendix
 
-=== Troubleshooting
-
-==== Maven Central upload times out
-
-Uploading artifacts to Maven Central can take a long time and the HTTP client used to make these calls has timeouts. Until these timeouts are increased or made configurable, we can restart the sync job (NOT the whole workflow; see next paragraph) and hope the timeouts are not reached on another attempt. CircleCI also has a timeout for no output (see https://support.circleci.com/hc/en-us/articles/360007188574-Build-has-hit-timeout-limit[Build has hit timeout limit]). For this, we can increase the `no_output_timeout` for the maven sync command (see https://github.com/micrometer-metrics/micrometer/commit/a73f7d071b3b03cf7022c02ad9c860e7798ae11d[a73f7d0]).
-
-To restart a failed job without running the whole workflow again, select the arrow to the right of "Rerun" on the failed workflow from https://circleci.com/gh/micrometer-metrics/workflows/micrometer[the workflows view], and choose "Rerun from failed".
-
-image::https://i.imgur.com/iWUbihW.png[rerun failed job in workflow]
-
 === Prerequisites and setup
 
 To make a release, you need to have privileges to push tags to this repository.
