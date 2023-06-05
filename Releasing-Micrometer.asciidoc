@@ -12,10 +12,10 @@ Git tags in a specific format are how we mark and start the release process. Onc
 Make all the changes you want before the release:
 
 - Merge PRs
-- Check if the [release milestone](https://github.com/micrometer-metrics/micrometer/milestones/) (e.g.: `1.0.0`) is clean
-- Check if the other [backlog milestones](https://github.com/micrometer-metrics/micrometer/milestones/) (e.g.: `1.x`, `1.0.x`) do not contain closed issues
+- Check if the https://github.com/micrometer-metrics/micrometer/milestones/[release milestone] (e.g.: `1.0.0`) is clean
+- Check if the other https://github.com/micrometer-metrics/micrometer/milestones/[backlog milestones] (e.g.: `1.x`, `1.0.x`) do not contain closed issues
 - Generate (if this is a Milestone/RC release) or update the dependency lock files: `./gradlew downloadDependencies resolveAndLockAll --write-locks --no-build-cache`
-- Make sure that the CI build is (passing)(https://app.circleci.com/pipelines/github/micrometer-metrics) after these changes
+- Make sure that the CI build is https://app.circleci.com/pipelines/github/micrometer-metrics[passing] after these changes
 
 == 1) Tag a release
 
