@@ -38,6 +38,10 @@ Go to the https://github.com/micrometer-metrics/micrometer/milestones[milestones
 
 == 5) Announce it on Slack and Twitter
 
+== 6) Publish next snapshot version
+
+If the release was a GA version, run the CI job for the branch of the release line so that a snapshot is published for the next version. This was requested by the Reactor team so they can immediately start testing against the latest snapshots.
+
 ---
 
 == Appendix
