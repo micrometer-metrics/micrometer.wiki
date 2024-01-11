@@ -14,7 +14,6 @@ Make all the changes you want before the release:
 - Merge PRs
 - Check if the https://github.com/micrometer-metrics/micrometer/milestones/[release milestone] (e.g.: `1.0.0`) is clean
 - Check if the other https://github.com/micrometer-metrics/micrometer/milestones/[backlog milestones] (e.g.: `1.x`, `1.0.x`) do not contain closed issues
-- Generate (if this is a Milestone/RC release) or update the dependency lock files: `./gradlew downloadDependencies resolveAndLockAll --write-locks --no-build-cache`
 - Make sure that the CI build is https://app.circleci.com/pipelines/github/micrometer-metrics[passing] after these changes
 
 == 1) Tag a release
@@ -37,11 +36,7 @@ If the previous step succeeded, artifacts are published to Maven Central but the
 
 Go to the https://github.com/micrometer-metrics/micrometer/milestones[milestones] and close the one that belongs to the release, this is also a good time to create a new one.
 
-== 5) Revert changes for Milestone/RC releases
-Revert dependency lock files commit (see prerequisites) only if this was a Milestone/RC release. +
-*If this wasn't a Milestone/RC release, skip this step.*
-
-== 6) Announce it on Slack and Twitter
+== 5) Announce it on Slack and Twitter
 
 ---
 
