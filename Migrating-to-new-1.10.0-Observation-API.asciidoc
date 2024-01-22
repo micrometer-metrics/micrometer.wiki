@@ -1,6 +1,6 @@
 = DECISION CHART
 
-![image](https://github.com/micrometer-metrics/micrometer/assets/3297437/16044d5b-b8b6-4c73-b3db-804614503897)
+image::https://github.com/micrometer-metrics/micrometer/assets/3297437/16044d5b-b8b6-4c73-b3db-804614503897[Decision Chart]
 
 = DECISIONS (ORANGE BOXES)
 
