@@ -1,6 +1,6 @@
 = DECISION CHART
 
-image::https://docs.google.com/drawings/d/e/2PACX-1vQZQjZ339FGJGCxPTKHjYNvkbvUTBu_jn_1e3mHkL0q3VwmgPxoOSr_WwNIYbavmum0wZjxqhJSYCH0/pub?w=1527&h=1228[]
+![image](https://github.com/micrometer-metrics/micrometer/assets/3297437/16044d5b-b8b6-4c73-b3db-804614503897)
 
 = DECISIONS (ORANGE BOXES)
 
