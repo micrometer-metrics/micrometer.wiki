@@ -5,6 +5,7 @@ https://github.com/micrometer-metrics/micrometer/wiki/1.13-Migration-Guide[1.13 
 https://github.com/micrometer-metrics/micrometer/wiki/1.10-Migration-Guide[1.10 Migration Guide] +
 
 ## Release notes
+https://github.com/micrometer-metrics/micrometer/releases/tag/v1.17.0[1.17] +
 https://github.com/micrometer-metrics/micrometer/releases/tag/v1.16.0[1.16] +
 https://github.com/micrometer-metrics/micrometer/releases/tag/v1.15.0[1.15] +
 https://github.com/micrometer-metrics/micrometer/releases/tag/v1.14.0[1.14] +
